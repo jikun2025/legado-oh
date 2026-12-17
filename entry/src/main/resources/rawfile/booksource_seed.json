@@ -1,0 +1,128 @@
+[
+  {
+    "bookSourceComment": "v7 镜像链路版：bookSourceUrl 用 http://10.0.2.2:8081（本机 Node 反代 → https://m.qidian.com）。v6 缺陷修正：原 a@href##^//##http:// 是两段独立删除链（无 @@ 的段按 legado 语义是纯删除），产出无协议裸串 10.0.2.2:8081/... 导致 2300003 Invalid URL；改为 a@href 直接取 href，协议相对 //host 形态由引擎 resolveUrl 自动补全（与 legado 先取值后绝对化一致）。搜索条目 href 是 /chapter/<id>/0/，链重写为 /book/<id>/。榜单直连 403 属起点 WAF 限制，非移植缺陷。",
+    "bookSourceGroup": "起点",
+    "bookSourceName": "起点🎃(镜像v7)",
+    "bookSourceType": 0,
+    "bookSourceUrl": "http://10.0.2.2:8081",
+    "customOrder": 30,
+    "enabled": true,
+    "enabledCookieJar": true,
+    "enabledExplore": true,
+    "exploreUrl": "[{\"title\": \"月票榜\", \"url\": \"/rank/yuepiao/\"}, {\"title\": \"畅销榜\", \"url\": \"/rank/hotsales/\"}, {\"title\": \"阅读榜\", \"url\": \"/rank/readindex/\"}, {\"title\": \"新书榜\", \"url\": \"/rank/newbook/\"}, {\"title\": \"书友榜\", \"url\": \"/rank/newfans/\"}]",
+    "header": "",
+    "lastUpdateTime": 1796200000000,
+    "respondTime": 1500,
+    "ruleBookInfo": {
+      "name": "meta[property=og:novel:book_name]@content",
+      "author": "meta[property=og:novel:author]@content",
+      "intro": "meta[property=og:description]@content",
+      "kind": "meta[property=og:novel:category]@content",
+      "lastChapter": "meta[property=og:novel:latest_chapter_name]@content",
+      "updateTime": "meta[property=og:novel:update_time]@content",
+      "coverUrl": "meta[property=og:image]@content",
+      "tocUrl": "a[href*=catalog]@href",
+      "wordCount": ""
+    },
+    "ruleExplore": {
+      "bookList": ".y-list__item",
+      "name": "h2@text",
+      "author": "p.1@text## ·.*##",
+      "intro": "p.0@text",
+      "kind": "p.1@text##^[^·]*· *##",
+      "lastChapter": "",
+      "updateTime": "",
+      "bookUrl": "a@href",
+      "coverUrl": "img@data-src"
+    },
+    "ruleSearch": {
+      "bookList": ".y-list__item",
+      "name": "h2[class*=searchBookName]@text##<[^>]*>##",
+      "author": "p[class*=searchBookAuthor]@text",
+      "intro": "p[class*=searchBookDesc]@text",
+      "kind": "div[class*=tags] p.0@text",
+      "lastChapter": "",
+      "updateTime": "",
+      "bookUrl": "a@href##chapter/([0-9]+)/0/@@book/$1/##",
+      "coverUrl": "img@data-src"
+    },
+    "ruleToc": {
+      "chapterList": "a[class*=chapterItem]",
+      "chapterName": "h2@text",
+      "chapterUrl": "@href",
+      "updateTime": "",
+      "nextTocUrl": ""
+    },
+    "ruleContent": {
+      "content": ".content p@text",
+      "nextContentUrl": "",
+      "sourceRegex": "",
+      "replaceRegex": ""
+    },
+    "searchUrl": "/soushu/{{key}}.html?pageNum={{page}}",
+    "weight": 0
+  },
+  {
+    "bookSourceComment": "本地测试站（8081 反代内置 /test/ 路由）：无网络依赖、无 WAF，用来验证 搜索→发现→详情→目录→正文→缓存→TTS 全链路。规则是 legado 标准子集的最简形态。",
+    "bookSourceGroup": "测试",
+    "bookSourceName": "本地测试站",
+    "bookSourceType": 0,
+    "bookSourceUrl": "http://10.0.2.2:8081/test",
+    "customOrder": 10,
+    "enabled": true,
+    "enabledCookieJar": false,
+    "enabledExplore": true,
+    "exploreUrl": "[{\"title\": \"测试榜单\", \"url\": \"/test/rank/\"}]",
+    "header": "",
+    "lastUpdateTime": 1796200000000,
+    "respondTime": 50,
+    "ruleBookInfo": {
+      "name": "meta[property=og:novel:book_name]@content",
+      "author": "meta[property=og:novel:author]@content",
+      "intro": "meta[property=og:description]@content",
+      "kind": "meta[property=og:novel:category]@content",
+      "lastChapter": "meta[property=og:novel:latest_chapter_name]@content",
+      "updateTime": "meta[property=og:novel:update_time]@content",
+      "coverUrl": "meta[property=og:image]@content",
+      "tocUrl": "a[href*=catalog]@href",
+      "wordCount": ""
+    },
+    "ruleExplore": {
+      "bookList": ".book-item",
+      "name": "h2@text",
+      "author": "p.author@text",
+      "intro": "p.intro@text",
+      "kind": "p.kind@text",
+      "lastChapter": "",
+      "updateTime": "",
+      "bookUrl": "a@href",
+      "coverUrl": ""
+    },
+    "ruleSearch": {
+      "bookList": ".book-item",
+      "name": "h2@text",
+      "author": "p.author@text",
+      "intro": "p.intro@text",
+      "kind": "p.kind@text",
+      "lastChapter": "",
+      "updateTime": "",
+      "bookUrl": "a@href",
+      "coverUrl": ""
+    },
+    "ruleToc": {
+      "chapterList": "a.chapter-item",
+      "chapterName": "@text",
+      "chapterUrl": "@href",
+      "updateTime": "",
+      "nextTocUrl": ""
+    },
+    "ruleContent": {
+      "content": ".content p@text",
+      "nextContentUrl": "",
+      "sourceRegex": "",
+      "replaceRegex": ""
+    },
+    "searchUrl": "/test/search/{{key}}.html?page={{page}}",
+    "weight": 0
+  }
+]

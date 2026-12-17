@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "阅库 主模块"
+    },
+    {
+      "name": "ability_label",
+      "value": "阅库"
+    },
+    {
+      "name": "ability_desc",
+      "value": "兼容安卓书源的鸿蒙原生阅读"
+    }
+  ]
+}

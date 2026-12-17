@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "0.1.0",
+  "description": "阅库 入口模块",
+  "main": "",
+  "author": "jikun2025",
+  "license": "GPL-3.0-only",
+  "dependencies": {}
+}

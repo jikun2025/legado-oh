@@ -1,0 +1,17 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/BookDetailPage",
+    "pages/ReadPage",
+    "pages/BookSourcePage",
+    "pages/BackupPage",
+    "pages/DiscoverSourcePage",
+    "pages/TtsPage",
+    "pages/TtsFloatPage",
+    "pages/ExtraSettingsPage",
+    "pages/OpdsPage",
+    "pages/VoicePage",
+    "pages/TtsAdvPage",
+    "pages/AboutPage"
+  ]
+}

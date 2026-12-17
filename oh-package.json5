@@ -1,0 +1,14 @@
+{
+  "modelVersion": "26.0.0",
+  "name": "legado-oh",
+  "version": "0.1.0",
+  "description": "鸿蒙原生阅读（Legado for HarmonyOS）— 兼容安卓书源 JSON 规则",
+  "main": "",
+  "author": "jikun2025",
+  "license": "GPL-3.0-only",
+  "dependencies": {
+    "sherpa_onnx": "^1.13.3"
+  },
+  "devDependencies": {},
+  "dynamicDependencies": {}
+}
