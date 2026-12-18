@@ -15,6 +15,7 @@ import { ttsSettings } from './TtsPrefs';
 import { startListenKeepAlive, stopListenKeepAlive } from './TtsKeepAlive';
 import { Consts } from '../common/Constants';
 import { getAbilityContext, getWindowStage, prefGetNumber, prefGetBool, prefGetString, prefSet } from '../core/AppContext';
+import { getMainWindow } from '../core/WindowUtil';
 import { BookRouteParams } from '../common/Router';
 
 // AppStorage 键（TtsPage / TtsFloatPage 用 @StorageLink / @StorageProp 订阅）
@@ -704,7 +705,10 @@ export class TtsControl {
     }
     try {
       const ctx = getAbilityContext();
-      const host = await window.getLastWindow(ctx);
+      // v4：优先主窗口引用——getLastWindow 在存在子窗口时会命中子窗，
+      // 宿主矩形读到悬浮窗自身的尺寸，定位会算错
+      const cachedHost = getMainWindow();
+      const host = cachedHost !== null ? cachedHost : await window.getLastWindow(ctx);
       const hostRect = host.getWindowProperties().windowRect; // left/top/width/height (px)
       const wVp = 330;
       const hVp = 96;

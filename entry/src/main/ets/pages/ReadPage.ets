@@ -20,7 +20,7 @@ import {
 import { Consts, Theme, ReadBg, BgPreset } from '../common/Constants';
 import { BookRouteParams, routeParams, pushTts } from '../common/Router';
 import { getAbilityContext, prefGetString, prefSet } from '../core/AppContext';
-import { enterReadingImmersive, restoreNormalWindow, setOnInsetsChanged } from '../core/WindowUtil';
+import { enterReadingImmersive, leaveReadingImmersive, setOnInsetsChanged, getMainWindow } from '../core/WindowUtil';
 import { ReadSettingsV2, loadReadSettingsV2, saveReadSettingsV2 } from '../core/ReadSettings';
 import {
   ttsControl, TTS_ACTIVE, TTS_PLAYING, TTS_BOOK, TTS_CHAPTER, TTS_IDX, TTS_TOTAL,
@@ -216,9 +216,8 @@ struct ReadPage {
     this.clockTimer = setInterval(() => {
       this.clock = this.nowClock();
     }, 30000);
-    // v3 窗口策略：仅正文阅读切全屏（内容延伸到屏幕边缘、占用状态栏区域），
-    // 并注册 avoidAreaChange 回调，在全屏切换/状态栏显隐后重算自身安全区。
-    enterReadingImmersive(getAbilityContext());
+    // v4 窗口策略：全屏切换由 onPageShow/onPageHide 驱动（见下方），
+    // aboutToAppear 只注册 avoidAreaChange 回调 + 预读一次安全区。
     setOnInsetsChanged(() => {
       this.computeSafe();
     });
@@ -234,22 +233,27 @@ struct ReadPage {
     }
     this.saveNow();
     setOnInsetsChanged(null);
-    // 离开阅读页：恢复非沉浸式窗口（其它界面不占用状态栏区域）+ 还回状态栏
-    try {
-      restoreNormalWindow(getAbilityContext());
-    } catch (e) {
-      // ignore
-    }
   }
 
   onPageShow(): void {
+    // v4 窗口策略：阅读页可见才切全屏（正文真全屏、占用状态栏区域）。
+    // push 到其它界面时 onPageHide 已恢复非沉浸式，返回本页再切回。
+    enterReadingImmersive();
     // 从设置页/听书页返回：按当前设置重新应用系统栏
     this.applySystemBar(this.st.hideStatusBar);
     // 阅读页自带听书面板：进入时收起悬浮小窗
     ttsControl.autoFloatHide();
+    // 切全屏是异步生效，avoidAreaChange 也会触发 computeSafe；
+    // 这里补一次延时兜底，确保分页按最新安全区重算
+    setTimeout(() => {
+      this.computeSafe();
+    }, 120);
   }
 
   onPageHide(): void {
+    // v4：离开阅读页（push 子页 / 退后台）立即恢复非沉浸式 + 还回状态栏，
+    // 彻底杜绝「朗读中跳转到其它界面后内容顶进状态栏」。
+    leaveReadingImmersive();
     this.saveNow();
   }
 
@@ -266,21 +270,32 @@ struct ReadPage {
   }
 
   // 底部/手势条安全区（沉浸式下内容不再让出整条空白带，仅页脚避让手势条）
+  // v4：优先用 WindowUtil 缓存的主窗口——TTS 悬浮子窗存在时 getLastWindow
+  // 会命中子窗，读到的是悬浮窗的（零）avoid area，分页会按错误安全区重算。
   computeSafe(): void {
+    const cached = getMainWindow();
+    if (cached !== null) {
+      this.readAvoidArea(cached);
+      return;
+    }
     window.getLastWindow(getContext(this)).then((w: window.Window) => {
-      try {
-        const a = w.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
-        this.safeBottom = px2vp(a.bottomRect.height);
-        this.safeTop = px2vp(a.topRect.height);
-      } catch (e) {
-        this.safeBottom = 0;
-      }
-      if (this.paras.length > 0) {
-        this.buildPages(false);
-      }
+      this.readAvoidArea(w);
     }).catch(() => {
       this.safeBottom = 0;
     });
+  }
+
+  private readAvoidArea(w: window.Window): void {
+    try {
+      const a = w.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+      this.safeBottom = px2vp(a.bottomRect.height);
+      this.safeTop = px2vp(a.topRect.height);
+    } catch (e) {
+      this.safeBottom = 0;
+    }
+    if (this.paras.length > 0) {
+      this.buildPages(false);
+    }
   }
 
   async loadSettings(): Promise<void> {
@@ -303,9 +318,14 @@ struct ReadPage {
     const lp = await prefGetString('opt_longPress', '0');
     this.copyOption = lp === '1' ? CopyOptions.LocalDevice : CopyOptions.None;
     try {
-      window.getLastWindow(getContext(this)).then((w: window.Window) => {
-        w.setWindowKeepScreenOn(this.keepScreen);
-      });
+      const mw = getMainWindow();
+      if (mw !== null) {
+        mw.setWindowKeepScreenOn(this.keepScreen);
+      } else {
+        window.getLastWindow(getContext(this)).then((w: window.Window) => {
+          w.setWindowKeepScreenOn(this.keepScreen);
+        });
+      }
     } catch (e) {
       // 忽略
     }
@@ -342,7 +362,8 @@ struct ReadPage {
   }
 
   applySystemBar(hideStatus: boolean): void {
-    window.getLastWindow(getContext(this)).then((w: window.Window) => {
+    // v4：优先主窗口引用（悬浮子窗存在时 getLastWindow 会命中子窗）
+    const apply = (w: window.Window): void => {
       try {
         w.setWindowSystemBarEnable(hideStatus ? ['navigation'] : ['status', 'navigation']);
         w.setWindowSystemBarProperties({
@@ -353,6 +374,14 @@ struct ReadPage {
       } catch (e) {
         // ignore
       }
+    };
+    const cached = getMainWindow();
+    if (cached !== null) {
+      apply(cached);
+      return;
+    }
+    window.getLastWindow(getContext(this)).then((w: window.Window) => {
+      apply(w);
     }).catch(() => {
     });
   }
